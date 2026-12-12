@@ -31,3 +31,13 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### Espace d apprentissage (teach) ###
+MISSION.md
+RESOURCES.md
+NOTES.md
+GLOSSARY.md
+lessons/
+reference/
+learning-records/
+assets/
