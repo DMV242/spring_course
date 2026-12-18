@@ -4,13 +4,12 @@ import fr.epita.proxibanque_david_mvoula.dto.ClientDto;
 import fr.epita.proxibanque_david_mvoula.dto.CreateClientDto;
 import fr.epita.proxibanque_david_mvoula.entity.BankAdvisor;
 import fr.epita.proxibanque_david_mvoula.entity.Client;
+import fr.epita.proxibanque_david_mvoula.exceptions.ResourceNotFoundException;
 import fr.epita.proxibanque_david_mvoula.mapper.ClientMapper;
 import fr.epita.proxibanque_david_mvoula.repository.BankAdvisorRepository;
 import fr.epita.proxibanque_david_mvoula.repository.ClientRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -44,11 +43,11 @@ public class ClientServiceImpl implements ClientService {
 
     private Client findClient(Long id) {
         return repository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Le client avec cet id n'existe pas."));
+                .orElseThrow(() -> new ResourceNotFoundException("Le client avec cet id n'existe pas."));
     }
 
     private BankAdvisor findBankAdvisor(Long id) {
         return bankAdvisorRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Le conseiller avec cet id n'existe pas."));
+                .orElseThrow(() -> new ResourceNotFoundException("Le conseiller avec cet id n'existe pas."));
     }
 }

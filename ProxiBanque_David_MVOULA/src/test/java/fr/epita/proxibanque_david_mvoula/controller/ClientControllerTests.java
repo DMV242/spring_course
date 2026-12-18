@@ -66,7 +66,10 @@ class ClientControllerTests {
     void rejectsInvalidClient() throws Exception {
         createClient("", 1L).andExpect(status().isUnprocessableContent());
         createClient("David", null).andExpect(status().isUnprocessableContent());
-        createClient("David", -1L).andExpect(status().isNotFound());
+        createClient("David", -1L)
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.message").value("Le conseiller avec cet id n'existe pas."));
     }
 
     private ResultActions createClient(String nom, Long advisorId) throws Exception {

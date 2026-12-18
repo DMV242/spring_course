@@ -40,6 +40,12 @@ Réponse :
 
 Une erreur 422 renvoie un message par champ invalide, par exemple `{"nom": "must not be blank"}`.
 
+Une erreur 404 précise la ressource introuvable :
+
+```json
+{ "status": 404, "error": "Not Found", "message": "Le client avec cet id n'existe pas." }
+```
+
 > L'API ne permet pas encore de créer une agence, un directeur ou un conseiller. `POST /clients` répond donc 404 tant qu'aucun conseiller n'a été ajouté en base.
 
 ## Architecture
@@ -52,7 +58,7 @@ Une erreur 422 renvoie un message par champ invalide, par exemple `{"nom": "must
 | `mapper` | Conversion entité ↔ DTO (MapStruct) |
 | `dto` | Objets échangés par l'API |
 | `entity` | Entités JPA |
-| `excepttions` | Exceptions de l'application |
+| `exceptions` | Exceptions de l'application |
 
 ## Diagramme UML des entités métiers
 

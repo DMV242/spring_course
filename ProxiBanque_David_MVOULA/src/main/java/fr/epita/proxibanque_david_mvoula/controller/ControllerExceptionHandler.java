@@ -1,6 +1,6 @@
 package fr.epita.proxibanque_david_mvoula.controller;
 
-import fr.epita.proxibanque_david_mvoula.excepttions.ResourceNotFoundException;
+import fr.epita.proxibanque_david_mvoula.exceptions.ResourceNotFoundException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.FieldError;
@@ -28,10 +28,10 @@ public class ControllerExceptionHandler {
     }
 
 
-    @ResponseStatus(HttpStatus.NOT_FOUND)
+    @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<Map<String, Object>> handleNotFound(ResourceNotFoundException ex) {
         Map<String, Object> body = Map.of(
-                "status", HttpStatus.NOT_FOUND,
+                "status", HttpStatus.NOT_FOUND.value(),
                 "error", "Not Found",
                 "message", ex.getMessage()
         );
