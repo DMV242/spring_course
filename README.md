@@ -1,6 +1,6 @@
 # Spring Boot Course
 
-Travaux pratiques du cours Spring Boot (EPITA). Le dépôt contient six projets Maven indépendants.
+Travaux pratiques du cours Spring Boot (EPITA). Le dépôt contient sept projets Maven indépendants.
 
 ## Projets
 
@@ -12,18 +12,19 @@ Travaux pratiques du cours Spring Boot (EPITA). Le dépôt contient six projets 
 | `demoExplicite/` | Démo d'injection de dépendances avec une configuration **explicite** (`ReportConfig`). |
 | `demoimplicite/` | Même démo avec une configuration **implicite** (détection automatique des composants). |
 | `demoaop/` | Démo de programmation orientée aspect : l'aspect `Audience` s'exécute avant chaque `Performance.perform()`. |
+| `ProxiBanque_David_MVOULA/` | Projet ProxiBanque : squelette Spring Boot (Web MVC, JPA, H2, validation, MapStruct, Lombok). |
 
 ## Prérequis
 
 - Java 25 (requis pour tous les projets)
 - Maven (le wrapper `./mvnw` est fourni dans chaque projet)
 
-Spring Boot 4.1.1 pour tous les projets, sauf `demoaop` (4.2.0) et `coffee-hexa-sb4-ok` (4.0.6).
+Spring Boot 4.1.1 pour tous les projets, sauf `ProxiBanque_David_MVOULA` (4.2.1), `demoaop` (4.2.0) et `coffee-hexa-sb4-ok` (4.0.6).
 
 ## Lancer un projet
 
 ```bash
-cd coffeMachine        # ou coffeeMachine7 / coffee-hexa-sb4-ok / demoExplicite / demoimplicite / demoaop
+cd coffeMachine        # ou coffeeMachine7 / coffee-hexa-sb4-ok / demoExplicite / demoimplicite / demoaop / ProxiBanque_David_MVOULA
 ./mvnw spring-boot:run
 ```
 
