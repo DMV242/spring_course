@@ -15,7 +15,7 @@ Travaux pratiques du cours Spring Boot (EPITA). Le dépôt contient six projets 
 
 ## Prérequis
 
-- Java 25 (Java 21 suffit pour `demoExplicite`, `demoaop` et `coffee-hexa-sb4-ok`)
+- Java 25 (requis pour tous les projets)
 - Maven (le wrapper `./mvnw` est fourni dans chaque projet)
 
 Spring Boot 4.1.1 pour tous les projets, sauf `demoaop` (4.2.0) et `coffee-hexa-sb4-ok` (4.0.6).
