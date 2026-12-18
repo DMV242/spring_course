@@ -1,4 +1,9 @@
 package fr.epita.proxibanque_david_mvoula.service;
 
-public class ClientService {
+import fr.epita.proxibanque_david_mvoula.dto.ClientDto;
+
+import java.util.List;
+
+public interface ClientService {
+    List<ClientDto> allClients();
 }
