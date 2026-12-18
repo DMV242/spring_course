@@ -14,10 +14,6 @@ public class Client extends Person {
     @GeneratedValue
     @Id
     Long id;
-    String nom;
-    String prenom;
-
-
 
 
     @ManyToOne(fetch = FetchType.LAZY)
