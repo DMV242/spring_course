@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 570" role="img" aria-labelledby="t d">
+  <title id="t">L'hexagone du repo coffee-hexa-sb4</title>
+  <desc id="d">Le modèle du domaine au centre, entouré du service applicatif. Les ports sont sur la frontière : port entrant à gauche, ports sortants à droite. Les adapters sont à l'extérieur. Toutes les flèches de dépendance pointent vers l'intérieur.</desc>
+  <style>
+    .sans { font-family: "Inter", "Helvetica Neue", Arial, sans-serif; }
+    .mono { font-family: "JetBrains Mono", "DejaVu Sans Mono", ui-monospace, monospace; }
+    .pkg  { font-size: 11px; fill: #5f5f5a; letter-spacing: .02em; paint-order: stroke; stroke: #fffff8; stroke-width: 4px; stroke-linejoin: round; }
+    .cls  { font-size: 12.5px; fill: #1b1b1b; }
+    .cap  { font-size: 10.5px; letter-spacing: .14em; fill: #9e1b1b; }
+    .side { font-size: 13px; font-style: italic; fill: #5f5f5a; font-family: "Iowan Old Style", Palatino, Georgia, serif; }
+    .lbl  { font-size: 10.5px; fill: #1b1b1b; }
+    .dep  { stroke: #1b1b1b; stroke-width: 1.6; fill: none; marker-end: url(#arrow); }
+    .dash { stroke-dasharray: 5 4; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1b1b1b"/>
+    </marker>
+  </defs>
+
+  <rect width="1000" height="570" fill="#fffff8"/>
+
+  <!-- Côtés -->
+  <text class="side" x="88" y="150" text-anchor="middle">côté pilotant</text>
+  <text class="side" x="88" y="168" text-anchor="middle">(driving / primaire)</text>
+  <text class="side" x="910" y="150" text-anchor="middle">côté piloté</text>
+  <text class="side" x="910" y="168" text-anchor="middle">(driven / secondaire)</text>
+
+  <!-- Cœur : service applicatif -->
+  <polygon points="270,260 375,70 625,70 730,260 625,450 375,450" fill="#f7f0dc" stroke="#1b1b1b" stroke-width="2"/>
+  <text class="sans cap" x="500" y="108" text-anchor="middle">CŒUR · AUCUN IMPORT SPRING</text>
+  <text class="sans pkg" x="500" y="392" text-anchor="middle">application</text>
+  <text class="mono cls" x="500" y="412" text-anchor="middle">CoffeeService</text>
+
+  <!-- Domaine -->
+  <polygon points="390,260 440,175 560,175 610,260 560,345 440,345" fill="#f2dfb0" stroke="#6b4a00" stroke-width="1.5"/>
+  <text class="sans pkg" x="500" y="245" text-anchor="middle" fill="#6b4a00">domain.model</text>
+  <text class="mono cls" x="500" y="268" text-anchor="middle">Coffee · Review</text>
+
+  <!-- Port entrant -->
+  <text class="sans pkg" x="290" y="232" text-anchor="middle">domain.port.in</text>
+  <rect x="205" y="240" width="170" height="40" fill="#fff" stroke="#1b1b1b" stroke-width="1.5"/>
+  <text class="mono cls" x="290" y="264" text-anchor="middle">ManageCoffeeUseCase</text>
+
+  <!-- Ports sortants -->
+  <text class="sans pkg" x="701" y="196" text-anchor="middle">domain.port.out</text>
+  <rect x="620" y="205" width="162" height="36" fill="#fff" stroke="#1b1b1b" stroke-width="1.5"/>
+  <text class="mono cls" x="701" y="228" text-anchor="middle">CoffeeRepositoryPort</text>
+  <rect x="620" y="279" width="162" height="36" fill="#fff" stroke="#1b1b1b" stroke-width="1.5"/>
+  <text class="mono cls" x="701" y="302" text-anchor="middle">TransactionRunner</text>
+
+  <!-- Adapter entrant -->
+  <text class="sans lbl" x="82" y="196" text-anchor="middle">requêtes HTTP ↓</text>
+  <rect x="15" y="205" width="135" height="110" fill="#dfe6ec" stroke="#2c4a63" stroke-width="1.5"/>
+  <text class="sans pkg" x="82" y="226" text-anchor="middle" fill="#2c4a63">adapter.in.web</text>
+  <text class="mono cls" x="82" y="252" text-anchor="middle">CoffeeController</text>
+  <text class="mono cls" x="82" y="272" text-anchor="middle">CoffeeWebMapper</text>
+  <text class="sans lbl" x="82" y="295" text-anchor="middle">+ DTO (records)</text>
+
+  <!-- Adapter sortant -->
+  <rect x="826" y="185" width="168" height="150" fill="#dfe6ec" stroke="#2c4a63" stroke-width="1.5"/>
+  <text class="sans pkg" x="910" y="205" text-anchor="middle" fill="#2c4a63">adapter.out.persistence</text>
+  <text class="mono cls" x="910" y="232" text-anchor="middle" style="font-size:11px">CoffeePersistenceAdapter</text>
+  <text class="mono cls" x="910" y="306" text-anchor="middle" style="font-size:11px">SpringTransactionRunner</text>
+  <text class="sans lbl" x="910" y="254" text-anchor="middle">+ entités JPA, mapper,</text>
+  <text class="sans lbl" x="910" y="268" text-anchor="middle">SpringJpaCoffeeRepository</text>
+  <text class="sans lbl" x="910" y="354" text-anchor="middle">base H2 ↓</text>
+
+  <!-- Dépendances : toutes vers l'intérieur -->
+  <line class="dep" x1="150" y1="260" x2="203" y2="260"/>
+  <text class="sans lbl" x="176" y="252" text-anchor="middle">appelle</text>
+
+  <line class="dep" x1="830" y1="226" x2="784" y2="223"/>
+  <line class="dep" x1="830" y1="300" x2="784" y2="297"/>
+  <text class="sans lbl" x="807" y="264" text-anchor="middle">implémente</text>
+
+  <path class="dep" d="M455,400 Q340,360 300,283"/>
+  <text class="sans lbl" x="355" y="352" text-anchor="middle">implémente</text>
+  <path class="dep" d="M545,400 Q640,370 668,317"/>
+  <text class="sans lbl" x="650" y="380" text-anchor="middle">utilise</text>
+
+  <!-- Configuration -->
+  <rect x="345" y="485" width="310" height="62" fill="#ebe9e0" stroke="#5f5f5a" stroke-width="1.2" class="dash"/>
+  <text class="sans pkg" x="500" y="505" text-anchor="middle">config · hors de l'hexagone</text>
+  <text class="mono cls" x="500" y="526" text-anchor="middle">BeanConfig</text>
+  <text class="sans lbl" x="500" y="541" text-anchor="middle">new CoffeeService(tx, repository)</text>
+  <line class="dep dash" x1="500" y1="485" x2="500" y2="453"/>
+  <text class="sans lbl" x="512" y="473">crée</text>
+
+  <!-- Légende -->
+  <line class="dep" x1="20" y1="530" x2="70" y2="530"/>
+  <text class="sans lbl" x="78" y="534">A → B : A importe B (dépend de B)</text>
+  <text class="sans lbl" x="20" y="552" fill="#5f5f5a">Toutes les flèches pointent vers le centre.</text>
+</svg>

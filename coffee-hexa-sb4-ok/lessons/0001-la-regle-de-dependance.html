@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leçon 1 · La règle de dépendance</title>
+<link rel="stylesheet" href="../assets/course.css">
+<script src="../assets/widgets.js"></script>
+</head>
+<body>
+<main>
+
+<p class="kicker">Leçon 1 · Architecture hexagonale sur <code>coffee-hexa-sb4</code></p>
+<h1>Une seule règle : les flèches pointent vers l'intérieur</h1>
+<p class="lede">À la fin de cette leçon, tu sais situer n'importe quel fichier du repo dans l'hexagone et dire si un import est autorisé.</p>
+<div class="meta">
+  <span>≈ 15 minutes</span>
+  <span>Prérequis : DI Spring, JPA, inversion de dépendances</span>
+  <span>Fiche : <a href="../reference/carte-hexagone.html">Carte de l'hexagone</a></span>
+</div>
+
+<h2><span class="num">1</span>Le but du pattern</h2>
+
+<p>Alistair Cockburn, qui a inventé le pattern en 2005, en donne l'intention : permettre à une application d'être <em>pilotée aussi bien par des utilisateurs, des programmes, des tests automatisés ou des scripts batch</em>, et d'être développée et testée <strong>isolément</strong> de ses bases de données et autres dispositifs d'exécution.</p>
+
+<p class="aside">Texte original : « Allow an application to equally be driven by users, programs, automated test or batch scripts… ». <a href="https://alistair.cockburn.us/hexagonal-architecture/">Cockburn, 2005</a>. Il préfère d'ailleurs le nom <em>Ports &amp; Adapters</em> : l'hexagone n'a six côtés que pour laisser de la place aux ports.</p>
+
+<p>Pour y arriver, on sépare un <strong>cœur</strong> (les règles métier sur les cafés) de tout ce qui est <strong>technique</strong> (HTTP, JPA, H2). Le cœur parle au monde par des interfaces qu'il possède : les <strong>ports</strong>. Le code technique se branche sur ces ports : ce sont les <strong>adapters</strong>.</p>
+
+<div class="key">Le cœur ne connaît personne. Tout le reste connaît le cœur. Une dépendance (un <code>import</code>) va toujours de l'extérieur vers l'intérieur, jamais l'inverse.</div>
+
+<p class="aside">Tom Hombergs le formule ainsi : les dépendances pointent « inward », vers les objets du domaine. <a href="https://reflectoring.io/spring-hexagonal/">reflectoring.io</a></p>
+
+<p>Vérifié dans ce repo : les packages <code>domain</code> et <code>application</code> n'importent que <code>java.util</code> et <code>org.jspecify</code>. Il n'y a ni <code>org.springframework</code> ni <code>jakarta.persistence</code>.</p>
+
+<h2><span class="num">2</span>La carte du repo</h2>
+
+<figure class="full">
+  <img src="../assets/hexagone-coffee.svg" alt="Schéma de l'hexagone du repo : domaine au centre, CoffeeService autour, ports sur la frontière, adapters web et persistance à l'extérieur, BeanConfig en dessous.">
+  <figcaption>Chaque boîte correspond à un package de <code>src/main/java/org/formation</code>. À droite, l'adapter <em>implémente</em> le port : la flèche entre dans l'hexagone.</figcaption>
+</figure>
+
+<table>
+  <thead><tr><th>Package</th><th>Rôle</th><th>A le droit d'importer</th></tr></thead>
+  <tbody>
+    <tr><td><span class="zone domain">domain.model</span></td><td>Les objets métier : <code>Coffee</code>, <code>Review</code></td><td>Rien du projet</td></tr>
+    <tr><td><span class="zone port">domain.port.in</span></td><td><strong>Port entrant</strong> : ce que l'application <em>offre</em></td><td><code>domain.model</code></td></tr>
+    <tr><td><span class="zone port">domain.port.out</span></td><td><strong>Port sortant</strong> : ce dont l'application <em>a besoin</em></td><td><code>domain.model</code></td></tr>
+    <tr><td><span class="zone app">application</span></td><td><strong>Service applicatif</strong> : implémente le port entrant, utilise les ports sortants</td><td><code>domain.*</code></td></tr>
+    <tr><td><span class="zone adapter">adapter.in.web</span></td><td><strong>Adapter entrant</strong> : traduit HTTP en appels au port entrant</td><td><code>domain.*</code>, Spring Web</td></tr>
+    <tr><td><span class="zone adapter">adapter.out.persistence</span></td><td><strong>Adapter sortant</strong> : implémente les ports sortants avec JPA</td><td><code>domain.*</code>, Spring Data, JPA</td></tr>
+    <tr><td><span class="zone config">config</span></td><td>Assemblage : crée le service et branche les adapters</td><td>Tout</td></tr>
+  </tbody>
+</table>
+
+<p class="aside">Un adapter n'importe jamais un autre adapter. Dans ce repo, <code>adapter.in</code> et <code>adapter.out</code> ne se connaissent pas : c'est vérifié. La règle est aussi celle d'ArchUnit : « No adapter may depend on another adapter ». <a href="https://www.archunit.org/userguide/html/000_Index.html">ArchUnit User Guide §8.1.2</a></p>
+
+<p>Cockburn distingue deux côtés. À gauche, le côté <strong>pilotant</strong> (<em>driving</em>, ou primaire) : un acteur qui « drives the application », ici un client HTTP. À droite, le côté <strong>piloté</strong> (<em>driven</em>, ou secondaire) : un acteur « that the application drives », ici la base H2.</p>
+
+<h2><span class="num">3</span>Le piège : appel ≠ dépendance</h2>
+
+<p>Suivons <code>GET /coffees/42</code>. À l'exécution, l'<strong>appel</strong> traverse l'hexagone de gauche à droite :</p>
+
+<ol class="trace">
+  <li><code>CoffeeController.byId(42)</code> <span class="dir">adapter entrant</span></li>
+  <li><code>ManageCoffeeUseCase.getCoffeeById(42)</code>, exécuté par <code>CoffeeService</code> <span class="dir">port entrant → cœur</span></li>
+  <li><code>TransactionRunner.executeReadOnly(…)</code>, exécuté par <code>SpringTransactionRunner</code> <span class="dir">cœur → port sortant → adapter</span></li>
+  <li><code>CoffeeRepositoryPort.findById(42)</code>, exécuté par <code>CoffeePersistenceAdapter</code> <span class="dir">cœur → port sortant → adapter</span></li>
+  <li><code>SpringJpaCoffeeRepository.findById(42)</code> puis SQL vers H2 <span class="dir">à l'intérieur de l'adapter</span></li>
+</ol>
+
+<p>Aux étapes 3 et 4, l'appel <strong>sort</strong> du cœur. Pourtant, <code>CoffeeService</code> n'importe aucune classe de persistance : il ne connaît que l'interface <code>CoffeeRepositoryPort</code>, déclarée <em>dans</em> le cœur. C'est l'adapter qui importe le port pour l'implémenter :</p>
+
+<pre><span class="c">// adapter/out/persistence/CoffeePersistenceAdapter.java</span>
+<span class="c">// ↓ l'import entre dans le cœur</span>
+import org.formation.domain.port.out.CoffeeRepositoryPort;
+
+@Component
+public class CoffeePersistenceAdapter
+        implements CoffeeRepositoryPort { … }</pre>
+
+<p>Tu connais déjà ce mécanisme : c'est l'<strong>inversion de dépendances</strong>, appliquée à la frontière de l'application. L'appel va vers l'extérieur, la dépendance de code va vers l'intérieur, et Spring injecte l'implémentation à l'exécution.</p>
+
+<div class="key">Côté pilotant, l'appel et l'import vont dans le même sens. Côté piloté, ils vont en sens inverse. Le port sortant sert justement à inverser ce sens.</div>
+
+<div class="exercise">
+  <p class="ex-label">Exercice 1 · Classer</p>
+  <h3>Place chaque classe dans sa zone</h3>
+  <p>Sans ouvrir l'IDE. « Vérifier » dit seulement juste ou faux, pour te laisser réessayer.</p>
+  <div id="classify"></div>
+</div>
+
+<div class="exercise">
+  <p class="ex-label">Exercice 2 · Juger un import</p>
+  <h3>Cet import respecterait-il la règle ?</h3>
+  <p>Certains de ces imports n'existent pas dans le repo. Imagine qu'un camarade les ajoute dans le fichier indiqué.</p>
+  <div id="quiz"></div>
+</div>
+
+<div class="exercise">
+  <p class="ex-label">Exercice 3 · Rappel libre</p>
+  <h3>Explique avec tes mots</h3>
+  <p>Écrire la réponse, même maladroitement, ancre bien mieux que relire. Réponds avant de comparer.</p>
+  <div id="recall"></div>
+</div>
+
+<div class="ask"><strong>Une question, un doute ?</strong> Demande à Claude dans ton terminal. Par exemple : « pourquoi <code>CoffeeUpdate</code> est dans <code>port.in</code> et pas dans <code>adapter.in.web.dto</code> ? ». C'est ton prof : rien n'est trop basique.</div>
+
+<section class="next">
+  <h2>Pour aller plus loin</h2>
+  <p><strong>Source principale à lire :</strong> <a href="https://alistair.cockburn.us/hexagonal-architecture/">« Hexagonal architecture », Alistair Cockburn (2005)</a>. C'est l'article original. Lis l'intention et les définitions de port et d'adapter, puis compare avec la carte ci-dessus.</p>
+  <p><strong>Pour le pont avec Spring :</strong> <a href="https://reflectoring.io/spring-hexagonal/">« Hexagonal Architecture with Java and Spring », Tom Hombergs</a>. Attention, son service est annoté <code>@Component</code> et <code>@Transactional</code>, contrairement à ce repo. Pourquoi ce choix différent ? C'est le sujet d'une prochaine leçon.</p>
+  <p><strong>Fiche à garder :</strong> <a href="../reference/carte-hexagone.html">Carte de l'hexagone de coffee-hexa-sb4</a>.</p>
+  <p><strong>Prochaine leçon :</strong> trois représentations d'un café (<code>CoffeeDto</code>, <code>Coffee</code>, <code>CoffeeJpaEntity</code>) et pourquoi le domaine ne porte pas <code>@Entity</code>.</p>
+</section>
+
+</main>
+
+<script>
+Teach.classify(document.getElementById("classify"), {
+  zones: ["Modèle du domaine", "Port entrant", "Port sortant", "Service applicatif", "Adapter entrant", "Adapter sortant", "Configuration"],
+  items: [
+    { name: "CoffeeRepositoryPort", zone: "Port sortant", why: "Interface déclarée par le cœur pour exprimer un besoin : retrouver et sauver des cafés." },
+    { name: "CoffeeController", zone: "Adapter entrant", why: "Traduit une requête HTTP en appel à <code>ManageCoffeeUseCase</code>." },
+    { name: "Coffee", zone: "Modèle du domaine", why: "Objet métier avec son comportement (<code>rename</code>, <code>changePrice</code>), sans annotation JPA." },
+    { name: "BeanConfig", zone: "Configuration", why: "Le seul endroit qui fait <code>new CoffeeService(…)</code> : il connaît le cœur et l'expose comme bean." },
+    { name: "SpringTransactionRunner", zone: "Adapter sortant", why: "Implémente le port <code>TransactionRunner</code> avec <code>TransactionTemplate</code> de Spring." },
+    { name: "ManageCoffeeUseCase", zone: "Port entrant", why: "Interface qui liste ce que l'application offre au monde extérieur." },
+    { name: "CoffeeService", zone: "Service applicatif", why: "Implémente le port entrant et orchestre les ports sortants. Aucune annotation Spring." },
+    { name: "CoffeeJpaEntity", zone: "Adapter sortant", why: "Détail de persistance : la forme du café dans la table, propre à JPA." },
+    { name: "TransactionRunner", zone: "Port sortant", why: "Le cœur a besoin de transactions mais ne veut pas dépendre de Spring : il déclare ce besoin en interface." },
+    { name: "CoffeeCreateDto", zone: "Adapter entrant", why: "Forme du JSON reçu, avec les contraintes de validation : détail du protocole HTTP." },
+    { name: "Review", zone: "Modèle du domaine", why: "Record métier (auteur, commentaire, note), sans annotation technique." },
+    { name: "CoffeeUpdate", zone: "Port entrant", why: "Commande acceptée par le port entrant. Elle appartient au cœur, pas au web : un autre adapter (CLI, test) peut l'utiliser." }
+  ]
+});
+
+Teach.quiz(document.getElementById("quiz"), [
+  {
+    prompt: "Dans le service applicatif :",
+    file: "application/CoffeeService.java",
+    code: "import org.formation.adapter.out.persistence.CoffeeJpaEntity;",
+    options: ["Autorisé", "Interdit"], answer: 1,
+    explain: "Le cœur importerait un adapter : la flèche sortirait de l'hexagone. Changer de base de données obligerait alors à modifier le service."
+  },
+  {
+    prompt: "Dans l'adapter de persistance :",
+    file: "adapter/out/persistence/CoffeePersistenceAdapter.java",
+    code: "import org.formation.domain.port.out.CoffeeRepositoryPort;",
+    options: ["Autorisé", "Interdit"], answer: 0,
+    explain: "C'est exactement le sens voulu : l'adapter importe le port du cœur pour l'implémenter."
+  },
+  {
+    prompt: "Dans le modèle du domaine :",
+    file: "domain/model/Coffee.java",
+    code: "import jakarta.persistence.Entity;",
+    options: ["Autorisé", "Interdit"], answer: 1,
+    explain: "JPA est une technologie de l'extérieur. C'est pour cela que le repo a une classe séparée, <code>CoffeeJpaEntity</code>, côté adapter."
+  },
+  {
+    prompt: "Dans le controller :",
+    file: "adapter/in/web/CoffeeController.java",
+    code: "import org.formation.adapter.out.persistence.SpringJpaCoffeeRepository;",
+    options: ["Autorisé", "Interdit"], answer: 1,
+    explain: "Un adapter qui en importe un autre contourne le cœur, et la logique métier du service est sautée. Un adapter ne dépend jamais d'un autre adapter."
+  },
+  {
+    prompt: "Dans la configuration :",
+    file: "config/BeanConfig.java",
+    code: "import org.formation.application.CoffeeService;",
+    options: ["Autorisé", "Interdit"], answer: 0,
+    explain: "La configuration est hors de l'hexagone et son rôle est d'assembler : elle a le droit de tout connaître. C'est même le seul endroit qui connaît <code>CoffeeService</code> par son nom."
+  },
+  {
+    prompt: "Dans un port sortant :",
+    file: "domain/port/out/CoffeeRepositoryPort.java",
+    code: "import org.formation.domain.model.Coffee;",
+    options: ["Autorisé", "Interdit"], answer: 0,
+    explain: "Le port parle le langage du domaine : il manipule des <code>Coffee</code>, jamais des entités JPA."
+  },
+  {
+    prompt: "Dans le service applicatif :",
+    file: "application/CoffeeService.java",
+    code: "import org.springframework.transaction.annotation.Transactional;",
+    options: ["Autorisé", "Interdit"], answer: 1,
+    explain: "Dans <em>ce</em> repo, le cœur ne dépend pas de Spring, c'est pourquoi il passe par le port <code>TransactionRunner</code>. D'autres équipes (Hombergs, par exemple) acceptent <code>@Transactional</code> par pragmatisme : on en discutera."
+  },
+  {
+    prompt: "Dans le port entrant :",
+    file: "domain/port/in/ManageCoffeeUseCase.java",
+    code: "import org.formation.adapter.in.web.dto.CoffeeDto;",
+    options: ["Autorisé", "Interdit"], answer: 1,
+    explain: "Le port entrant exposerait un détail du web. Un autre adapter pilotant (CLI, test) devrait alors connaître les DTO HTTP. Le port renvoie des <code>Coffee</code>, et c'est le controller qui convertit avec <code>CoffeeWebMapper</code>."
+  }
+]);
+
+Teach.recall(document.getElementById("recall"), [
+  {
+    prompt: "1. <code>CoffeeService</code> appelle <code>CoffeePersistenceAdapter</code> à l'exécution, mais c'est <code>CoffeePersistenceAdapter</code> qui dépend du cœur. Comment est-ce possible ?",
+    answer: "<p>Le service n'appelle pas l'adapter directement : il appelle l'interface <code>CoffeeRepositoryPort</code>, qui appartient au cœur (<code>domain.port.out</code>). L'adapter importe ce port et l'implémente, et Spring injecte l'adapter dans le service à l'exécution. L'appel va vers l'extérieur, la dépendance de code va vers l'intérieur : c'est l'inversion de dépendances.</p>"
+  },
+  {
+    prompt: "2. Si demain on remplace H2 + JPA par MongoDB, quels packages faut-il modifier ? Lesquels restent intacts ?",
+    answer: "<p>On écrit un nouvel adapter sortant (ou on modifie <code>adapter.out.persistence</code>) qui implémente <code>CoffeeRepositoryPort</code> et <code>TransactionRunner</code>, et on ajuste éventuellement la configuration. <code>domain</code>, <code>application</code> et <code>adapter.in.web</code> ne bougent pas. C'est la promesse de Cockburn : le cœur est isolé de ses bases de données.</p>"
+  },
+  {
+    prompt: "3. <code>CoffeeService</code> n'a ni <code>@Service</code> ni <code>@Component</code>. Comment devient-il pourtant un bean Spring injectable dans le controller ?",
+    answer: "<p>Par <code>config/BeanConfig</code> : une méthode <code>@Bean</code> retourne <code>new CoffeeService(transaction, repository)</code>, typée <code>ManageCoffeeUseCase</code>. Spring lui passe les adapters (beans <code>@Component</code>) qui implémentent les ports sortants. Le cœur reste ainsi sans aucune annotation Spring.</p>"
+  }
+]);
+</script>
+</body>
+</html>

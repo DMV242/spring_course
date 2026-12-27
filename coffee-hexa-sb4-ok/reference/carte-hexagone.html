@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fiche · Carte de l'hexagone de coffee-hexa-sb4</title>
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+<main class="wide">
+
+<p class="kicker">Fiche de référence · <a href="../lessons/0001-la-regle-de-dependance.html">vue en leçon 1</a></p>
+<h1>Carte de l'hexagone de <code>coffee-hexa-sb4</code></h1>
+
+<div class="key">Une dépendance (<code>import</code>) va toujours de l'extérieur vers l'intérieur. Le cœur (<code>domain</code> + <code>application</code>) n'importe ni Spring ni JPA. Un adapter n'importe jamais un autre adapter.</div>
+
+<figure>
+  <img src="../assets/hexagone-coffee.svg" alt="Schéma de l'hexagone du repo coffee-hexa-sb4.">
+</figure>
+
+<h2>Qui est où, qui importe quoi</h2>
+<table>
+  <thead><tr><th>Zone</th><th>Package</th><th>Classes</th><th>A le droit d'importer</th></tr></thead>
+  <tbody>
+    <tr><td><span class="zone domain">Modèle du domaine</span></td><td><code>domain.model</code></td><td><code>Coffee</code>, <code>Review</code></td><td>JDK, jspecify</td></tr>
+    <tr><td><span class="zone port">Port entrant</span></td><td><code>domain.port.in</code></td><td><code>ManageCoffeeUseCase</code>, <code>CoffeeUpdate</code></td><td><code>domain.model</code></td></tr>
+    <tr><td><span class="zone port">Port sortant</span></td><td><code>domain.port.out</code></td><td><code>CoffeeRepositoryPort</code>, <code>TransactionRunner</code></td><td><code>domain.model</code></td></tr>
+    <tr><td><span class="zone app">Service applicatif</span></td><td><code>application</code></td><td><code>CoffeeService</code></td><td><code>domain.*</code></td></tr>
+    <tr><td><span class="zone adapter">Adapter entrant</span></td><td><code>adapter.in.web</code></td><td><code>CoffeeController</code>, <code>CoffeeWebMapper</code>, DTO</td><td><code>domain.*</code>, Spring Web, validation</td></tr>
+    <tr><td><span class="zone adapter">Adapter sortant</span></td><td><code>adapter.out.persistence</code></td><td><code>CoffeePersistenceAdapter</code>, <code>SpringTransactionRunner</code>, <code>*JpaEntity</code>, <code>SpringJpaCoffeeRepository</code>, mapper</td><td><code>domain.*</code>, Spring Data, JPA</td></tr>
+    <tr><td><span class="zone config">Configuration</span></td><td><code>config</code></td><td><code>BeanConfig</code></td><td>Tout</td></tr>
+  </tbody>
+</table>
+
+<h2>Vocabulaire</h2>
+<table>
+  <tbody>
+    <tr><td><strong>Port</strong></td><td>Interface appartenant au cœur ; une « conversation intentionnelle » avec l'extérieur (Cockburn).</td></tr>
+    <tr><td><strong>Port entrant</strong></td><td>Ce que l'application <em>offre</em>. Implémenté par le service applicatif, appelé par un adapter entrant.</td></tr>
+    <tr><td><strong>Port sortant</strong></td><td>Ce dont l'application <em>a besoin</em>. Appelé par le service, implémenté par un adapter sortant.</td></tr>
+    <tr><td><strong>Adapter</strong></td><td>Code technique qui traduit entre un port et une technologie (HTTP, JPA…).</td></tr>
+    <tr><td><strong>Pilotant / piloté</strong></td><td><em>Driving / driven</em>, ou primaire / secondaire : qui déclenche (client HTTP) / qui est déclenché (base de données).</td></tr>
+  </tbody>
+</table>
+
+<h2>Appel vs dépendance (<code>GET /coffees/{id}</code>)</h2>
+<table>
+  <thead><tr><th>Étape</th><th>Sens de l'appel</th><th>Sens de l'import</th></tr></thead>
+  <tbody>
+    <tr><td><code>CoffeeController</code> → <code>ManageCoffeeUseCase</code></td><td>vers l'intérieur</td><td>vers l'intérieur</td></tr>
+    <tr><td><code>CoffeeService</code> → <code>CoffeeRepositoryPort</code></td><td>vers l'extérieur</td><td>reste dans le cœur</td></tr>
+    <tr><td><code>CoffeePersistenceAdapter</code> <em>implements</em> <code>CoffeeRepositoryPort</code></td><td>(exécuté par l'appel ci-dessus)</td><td>vers l'intérieur</td></tr>
+  </tbody>
+</table>
+<p>Côté piloté, l'appel sort mais l'import entre : c'est l'inversion de dépendances, et le port sortant sert à cela.</p>
+
+<p class="aside">Sources : <a href="https://alistair.cockburn.us/hexagonal-architecture/">Cockburn 2005</a> · <a href="https://reflectoring.io/spring-hexagonal/">Hombergs, reflectoring.io</a> · <a href="https://www.archunit.org/userguide/html/000_Index.html">ArchUnit §8.1.2</a></p>
+
+</main>
+</body>
+</html>
